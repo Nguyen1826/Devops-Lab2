@@ -1,10 +1,19 @@
-# Pipeline đầu tiên: checkout, SonarQube, Quality Gate
+# Pipeline build, test và deploy Kubernetes local
 
 Pipeline file: `microservices/Jenkinsfile`.
-Phạm vi hiện tại: phân tích source `vote` (Python) và `result` (JavaScript).
-Chưa có unit/integration tests, coverage, Docker build/push, .NET worker scan
-hoặc Kubernetes deployment. Pipeline này là bước đầu của nội dung 3, chưa phải
-kết quả hoàn thành toàn bộ yêu cầu.
+Pipeline: Checkout → Preflight → Tests → SonarQube Analysis → Quality Gate →
+Build Docker Images → Deploy and Integration Test. Unit tests kiểm tra vote và
+tính phần trăm result; integration test kiểm tra HTTP và phiếu đi qua
+vote → Redis → worker → PostgreSQL. Ba image có tag riêng theo build và commit,
+được nạp vào kind local nên chưa cần push registry.
+SonarQube vẫn phân tích Python/JavaScript; worker .NET được compile và kiểm thử
+qua luồng integration, chưa có SonarScanner for .NET. Chưa xuất coverage report.
+
+## Chuẩn bị Docker/Kubernetes trước khi push Jenkinsfile mới
+
+Đọc và làm theo [BUILD_DEPLOY.md](BUILD_DEPLOY.md) để cập nhật image Jenkins,
+tạo cluster `nt548`, kết nối network và kubeconfig. Nếu chưa làm, Preflight sẽ
+dừng và không deploy. Lần chạy đầu cần tải image, đủ RAM/disk và Internet.
 
 ## Chuẩn bị Jenkins
 
@@ -38,7 +47,7 @@ Jenkins lấy source đã push trên GitHub, không thấy file chỉ có ở m�
    - Script Path: **microservices/Jenkinsfile**.
 3. Save → **Build Now** → mở build đầu tiên → **Console Output**.
 
-Kỳ vọng ba stage: Checkout → SonarQube Analysis → Quality Gate.
+Kỳ vọng đầy đủ bảy stages như mô tả ở trên.
 Lần đầu Jenkins cần tải scanner và scanner có thể tải runtime/analyzers,
 nên cần kết nối Internet và có thể mất vài phút.
 Sau lần chạy đầu, `pollSCM` kiểm tra thay đổi trên nhánh GitHub khoảng mỗi 5 phút.
@@ -57,6 +66,7 @@ Sau lần chạy đầu, `pollSCM` kiểm tra thay đổi trên nhánh GitHub kh
 - Unauthorized: kiểm tra credential `sonarqube-token`, token còn hạn, đúng project.
 - Jenkinsfile not found: kiểm tra Script Path, branch và file đã push.
 
-Chụp Jenkins stages/Console Output và dashboard SonarQube cho báo cáo, nhưng
-ghi đúng phạm vi phân tích. Bước tiếp theo là bổ sung test, agent có Docker,
-build images và deploy Kubernetes.
+Chụp Jenkins stages/Console Output, dashboard SonarQube, Kubernetes resources và
+trang vote/result ở 8083/8084. Build artifacts lưu test logs, manifest đã deploy
+và kết quả integration test. Mỗi build thành công tạo một phiếu thử trong DB.
+Ghi đúng phạm vi phân tích và kiểm thử khi làm báo cáo.

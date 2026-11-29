@@ -17,8 +17,14 @@ io.on('connection', function (socket) {
   });
 });
 
+if (!process.env.POSTGRES_PASSWORD) {
+  throw new Error('POSTGRES_PASSWORD must be provided at runtime');
+}
 var pool = new Pool({
-  connectionString: 'postgres://postgres:postgres@db/postgres'
+  host: process.env.POSTGRES_HOST || 'db',
+  user: process.env.POSTGRES_USER || 'postgres',
+  database: process.env.POSTGRES_DB || 'postgres',
+  password: process.env.POSTGRES_PASSWORD
 });
 
 async.retry(

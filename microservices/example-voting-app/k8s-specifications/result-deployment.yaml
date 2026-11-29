@@ -15,8 +15,22 @@ spec:
         app: result
     spec:
       containers:
-      - image: dockersamples/examplevotingapp_result
+      - image: nt548/result:local
         name: result
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: voting-db
+              key: POSTGRES_PASSWORD
         ports:
         - containerPort: 80
           name: result
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: voting-db
+              key: POSTGRES_PASSWORD

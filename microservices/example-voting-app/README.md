@@ -1,5 +1,9 @@
 # Example Voting App
 
+Lab2 customization: PostgreSQL passwords are supplied at runtime, not embedded
+in source. Follow [DATABASE_SECRETS.md](../ci/DATABASE_SECRETS.md) before running.
+The local result/worker images replace upstream images in the deployment examples.
+
 A simple distributed application running across multiple Docker containers.
 
 ## Getting started

@@ -10,3 +10,7 @@ tmp/
 .taskcat.yml
 taskcat_outputs/
 cloudformation/parameters.json
+microservices/reports/
+**/.env
+**/.env.*
+!**/.env.example

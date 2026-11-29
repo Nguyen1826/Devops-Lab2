@@ -19,6 +19,11 @@ RUN pip install watchdog
 ENV FLASK_ENV=development
 CMD ["python", "app.py"]
 
+# Tests run in a dedicated image stage, without Redis infrastructure.
+FROM base AS test
+COPY . .
+RUN python -m unittest discover -s tests -v
+
 # final defines the stage that will bundle the application for production
 FROM base AS final
 

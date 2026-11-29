@@ -15,7 +15,7 @@ services:
     image: postgres:15-alpine
     environment:
       POSTGRES_USER: "postgres"
-      POSTGRES_PASSWORD: "postgres"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in an ignored .env file}"
     volumes:
       - db-data:/var/lib/postgresql/data
     networks:
@@ -31,14 +31,18 @@ services:
       replicas: 2
 
   result:
-    image: dockersamples/examplevotingapp_result
+    environment:
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in an ignored .env file}"
+    image: nt548/result:local
     ports:
       - 8081:80
     networks:
       - backend
 
   worker:
-    image: dockersamples/examplevotingapp_worker
+    environment:
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in an ignored .env file}"
+    image: nt548/worker:local
     networks:
       - frontend
       - backend

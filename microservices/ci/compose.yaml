@@ -2,7 +2,10 @@ name: nt548-ci
 
 services:
   jenkins:
-    image: jenkins/jenkins:lts-jdk21
+    build: ./jenkins
+    image: nt548-jenkins:lab
+    # Local trusted lab only: Docker socket access gives control of the host daemon.
+    user: root
     restart: unless-stopped
     ports:
       - "127.0.0.1:8082:8080"
@@ -10,6 +13,7 @@ services:
       JAVA_OPTS: "-Xms256m -Xmx1536m"
     volumes:
       - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
     networks: [ci]
 
   sonar-db:

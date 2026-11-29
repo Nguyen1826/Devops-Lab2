@@ -1,11 +1,11 @@
-// First pipeline: source checkout, Python/JavaScript analysis and Quality Gate.
-// Docker build/test/deploy and the .NET worker analysis are not included yet.
+// Local trusted lab: tests, Python/JavaScript analysis, Docker builds and kind deployment.
+// The .NET worker is compiled and integration-tested; Sonar analysis still covers vote/result.
 pipeline {
     agent any
     options {
         skipDefaultCheckout(true)
         disableConcurrentBuilds()
-        timeout(time: 30, unit: 'MINUTES')
+        timeout(time: 60, unit: 'MINUTES')
         buildDiscarder(logRotator(numToKeepStr: '10'))
     }
     triggers {
@@ -16,6 +16,26 @@ pipeline {
             steps {
                 deleteDir()
                 checkout scm
+                script {
+                    def revision = sh(script: 'git rev-parse --short=12 HEAD', returnStdout: true).trim()
+                    env.IMAGE_TAG = "b${env.BUILD_NUMBER}-${revision}"
+                }
+            }
+        }
+        stage('Preflight') {
+            steps {
+                sh '''
+                    set -eu
+                    docker info --format '{{.ServerVersion}}'
+                    kind get clusters | grep -qx nt548
+                    KUBECONFIG=/var/jenkins_home/.kube/nt548 kubectl get nodes
+                    KUBECONFIG=/var/jenkins_home/.kube/nt548 kubectl -n nt548-voting get secret voting-db -o name >/dev/null
+                '''
+            }
+        }
+        stage('Tests') {
+            steps {
+                sh 'bash microservices/ci/test.sh "$IMAGE_TAG"'
             }
         }
         stage('SonarQube Analysis') {
@@ -48,6 +68,26 @@ pipeline {
                     }
                 }
             }
+        }
+        stage('Build Docker Images') {
+            steps {
+                sh '''
+                    set -eu
+                    for service in vote result worker; do
+                        docker build -t "nt548/$service:$IMAGE_TAG" "microservices/example-voting-app/$service"
+                    done
+                '''
+            }
+        }
+        stage('Deploy and Integration Test') {
+            steps {
+                sh 'bash microservices/ci/deploy.sh "$IMAGE_TAG"'
+            }
+        }
+    }
+    post {
+        always {
+            archiveArtifacts artifacts: 'microservices/reports/**', allowEmptyArchive: true
         }
     }
 }

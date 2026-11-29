@@ -118,10 +118,12 @@ docker compose exec jenkins curl -fsS http://sonarqube:9000/api/system/status
 - Jenkins gọi được SonarQube bằng tên service trên network chung.
 - Chưa có kết quả analysis hoặc pipeline ở bước dựng dịch vụ này.
 
-Image Jenkins tiêu chuẩn chưa có Docker CLI và quyền dùng Docker daemon.
-Docker build/push, Sonar scanner (.NET worker cần cấu hình scanner riêng), test
-và quyền deploy Kubernetes sẽ được cấu hình cho agent ở bước pipeline tiếp theo.
-Không mount Docker socket hoặc chạy privileged chỉ để mở giao diện Jenkins.
+Compose hiện dùng image Jenkins tùy chỉnh có Docker CLI/Buildx, kind và kubectl,
+chạy root với Docker socket cho build/deploy của lab local. Cần chạy
+`docker compose up -d --build jenkins` khi cập nhật từ image tiêu chuẩn trước đó.
+Làm theo [BUILD_DEPLOY.md](BUILD_DEPLOY.md) để tạo cluster và kết nối Jenkins.
+Thiết lập này có quyền điều khiển host Docker; chỉ dùng source đáng tin trong
+lab local, không mở Jenkins ra Internet để nhận build không đáng tin.
 
 ## Dừng và xem lỗi
 
