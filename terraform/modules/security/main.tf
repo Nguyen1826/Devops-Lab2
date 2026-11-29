@@ -13,7 +13,7 @@ resource "aws_default_security_group" "this" {
 resource "aws_security_group" "public" {
   description = "Public security group for SSH access"
   name        = "${var.project_name}-public-sg"
-  description = "SSH access to public EC2"
+
   vpc_id      = var.vpc_id
 
   tags = {
@@ -44,13 +44,13 @@ resource "aws_vpc_security_group_ingress_rule" "public_ssh" {
 
 resource "aws_vpc_security_group_ingress_rule" "private_ssh" {
   description = "Allow SSH from public SG to private SG"
-  security_group_id            = aws_security_group.private.id
+
   referenced_security_group_id = aws_security_group.public.id
   ip_protocol                  = "tcp"
   from_port                    = 22
   to_port                      = 22
 }
-  security_group_id            = aws_security_group.private.id
+
   referenced_security_group_id = aws_security_group.public.id
   ip_protocol                  = "tcp"
   from_port                    = 22
