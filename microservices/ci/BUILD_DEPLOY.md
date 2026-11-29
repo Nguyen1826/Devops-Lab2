@@ -114,6 +114,12 @@ docker compose exec -e KUBECONFIG=/var/jenkins_home/.kube/nt548 jenkins \
 
 ## Nếu thất bại
 
+- `fatal: not in a git directory` khi lấy Jenkinsfile, kèm `dubious ownership`
+  khi kiểm tra Git cache: volume cũ thuộc user jenkins nhưng lab hiện chạy root.
+  Dockerfile đã thêm safe.directory chỉ cho `/var/jenkins_home/caches/*` và
+  `/var/jenkins_home/workspace/*`. Rebuild image Jenkins để giữ bản sửa sau recreate;
+  không cần xóa job, credentials hoặc volume.
+
 - Preflight không thấy cluster/kubeconfig: chạy lại `setup-kind.sh`.
 - Connection refused tới API: Jenkins phải có network `kind` và kubeconfig
   `--internal`; không dùng API `127.0.0.1` của host trong container.

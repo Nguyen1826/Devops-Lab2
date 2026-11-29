@@ -19,12 +19,14 @@ RUN npm ci && \
 COPY . .
 
 FROM base AS test
+USER node
 RUN node --test tests/percentages.test.cjs
 
 FROM base AS final
 
-ENV PORT=80
-EXPOSE 80
+USER node
+ENV PORT=4000
+EXPOSE 4000
 
 ENTRYPOINT ["/usr/bin/tini", "--"]
 CMD ["node", "server.js"]

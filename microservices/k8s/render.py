@@ -13,7 +13,7 @@ items = [
 ]
 for name, image, port in [
     ('db', 'postgres:15-alpine', 5432), ('redis', 'redis:7-alpine', 6379),
-    ('vote', f'nt548/vote:{tag}', 80), ('result', f'nt548/result:{tag}', 80),
+    ('vote', f'nt548/vote:{tag}', 80), ('result', f'nt548/result:{tag}', 4000),
     ('worker', f'nt548/worker:{tag}', None),
 ]:
     container = {
@@ -47,7 +47,7 @@ for name, image, port in [
                               'annotations': {'nt548/database-secret-version': secret_version}}, 'spec': pod}},
     })
     if port:
-        service_port = {'port': port, 'targetPort': port}
+        service_port = {'port': 80 if name == 'result' else port, 'targetPort': port}
         if name in ('vote', 'result'):
             service_port['nodePort'] = 31000 if name == 'vote' else 31001
         items.append({

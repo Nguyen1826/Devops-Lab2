@@ -4,6 +4,10 @@ USER root
 ARG TARGETARCH
 ARG KIND_VERSION=v0.33.0
 ARG KUBECTL_VERSION=v1.35.0
+# Existing Jenkins volumes may contain repositories owned by the jenkins user.
+# Trust only Jenkins-managed repositories when this local lab runs as root.
+RUN git config --system --add safe.directory '/var/jenkins_home/caches/*' \
+    && git config --system --add safe.directory '/var/jenkins_home/workspace/*'
 COPY --from=dockercli /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=dockercli /usr/local/libexec/docker/cli-plugins/docker-buildx /usr/local/libexec/docker/cli-plugins/docker-buildx
 RUN apt-get update && apt-get install -y --no-install-recommends python3 curl ca-certificates \
