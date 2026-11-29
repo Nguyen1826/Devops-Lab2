@@ -1,70 +1,82 @@
-name: Terraform CI
+name: Terraform CI and deploy
 
 on:
   push:
-    paths:
-      - 'terraform/**'
+    branches: [main]
+    paths: ['terraform/**', '.github/workflows/terraform.yml']
   pull_request:
-    paths:
-      - 'terraform/**'
+    paths: ['terraform/**', '.github/workflows/terraform.yml']
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: terraform-lab2
+  cancel-in-progress: false
 
 jobs:
   terraform:
     runs-on: ubuntu-latest
     env:
+      TF_IN_AUTOMATION: 'true'
+      TF_INPUT: 'false'
       AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
-      AWS_DEFAULT_REGION: ${{ secrets.AWS_DEFAULT_REGION }}
+      AWS_DEFAULT_REGION: us-east-1
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Node (explicitly request Node 24)
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v4
         with:
-          node-version: '24'
+          terraform_version: '1.14.0'
 
-      - name: Set up Terraform
-        uses: hashicorp/setup-terraform@v4
-        with:
-          terraform_version: latest
+      - name: Terraform format
+        run: terraform -chdir=terraform fmt -check -recursive
 
-      # Debug steps to verify secrets are present and valid
-      - name: 📋 Debug – show AWS env vars (masked)
-        run: |
-          echo "AWS_ACCESS_KEY_ID is set:   ${{ secrets.AWS_ACCESS_KEY_ID != '' }}"
-          echo "AWS_SECRET_ACCESS_KEY is set: ${{ secrets.AWS_SECRET_ACCESS_KEY != '' }}"
-          echo "AWS_SESSION_TOKEN is set:   ${{ secrets.AWS_SESSION_TOKEN != '' }}"
-
-      - name: 🔐 Test AWS credentials with AWS CLI
-        run: |
-          aws sts get-caller-identity
-
-      - name: Terraform fmt (check)
-        run: terraform -chdir=terraform fmt -check -diff
-
-      - name: Terraform init (no backend)
+      - name: Terraform init for validation
         run: terraform -chdir=terraform init -backend=false
 
       - name: Terraform validate
         run: terraform -chdir=terraform validate
 
-      - name: Terraform plan
-        run: |
-          terraform -chdir=terraform plan -no-color -out=tfplan
-          terraform -chdir=terraform show -no-color tfplan > plan.txt
-
-      - name: Upload plan artefact
-        uses: actions/upload-artifact@v4
-        with:
-          name: tf-plan
-          path: terraform/plan.txt
-
-      - name: Run Checkov
+      - name: Checkov
         uses: bridgecrewio/checkov-action@v12
         with:
           directory: terraform
+          framework: terraform
           soft_fail: false
+
+      - name: Prepare persistent state bucket
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          account=$(aws sts get-caller-identity --query Account --output text)
+          bucket="nt548-tfstate-${account}-${{ github.repository_id }}"
+          if ! aws s3api head-bucket --bucket "$bucket" 2>/dev/null; then
+            aws s3api create-bucket --bucket "$bucket" --region us-east-1
+          fi
+          aws s3api put-public-access-block --bucket "$bucket" --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+          aws s3api put-bucket-versioning --bucket "$bucket" --versioning-configuration Status=Enabled
+          aws s3api put-bucket-encryption --bucket "$bucket" --server-side-encryption-configuration '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"}}]}'
+          echo "TF_STATE_BUCKET=$bucket" >> "$GITHUB_ENV"
+          aws ec2 describe-key-pairs --key-names nt548-lab01-key --region us-east-1
+          aws iam get-instance-profile --instance-profile-name LabInstanceProfile
+
+      - name: Terraform init with shared state
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: terraform -chdir=terraform init -reconfigure -backend-config="bucket=$TF_STATE_BUCKET"
+
+      - name: Terraform plan
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: terraform -chdir=terraform plan -no-color -lock-timeout=5m -out=tfplan
+
+      - name: Terraform apply
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: terraform -chdir=terraform apply -no-color -lock-timeout=5m tfplan
+
+      - name: Deployment outputs
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: terraform -chdir=terraform output

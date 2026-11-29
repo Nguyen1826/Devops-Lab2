@@ -37,9 +37,9 @@ resource "aws_instance" "public" {
   vpc_security_group_ids      = [var.public_security_group_id]
   associate_public_ip_address = true
 
-  ebs_optimized       = true
-  monitoring          = true
-  iam_instance_profile = aws_iam_instance_profile.ec2_profile.name
+  ebs_optimized        = true
+  monitoring           = true
+  iam_instance_profile = data.aws_iam_instance_profile.lab.name
 
   root_block_device {
     volume_size           = 8
@@ -67,9 +67,9 @@ resource "aws_instance" "private" {
   vpc_security_group_ids      = [var.private_security_group_id]
   associate_public_ip_address = false
 
-  ebs_optimized       = true
-  monitoring          = true
-  iam_instance_profile = aws_iam_instance_profile.ec2_profile.name
+  ebs_optimized        = true
+  monitoring           = true
+  iam_instance_profile = data.aws_iam_instance_profile.lab.name
 
   root_block_device {
     volume_size           = 8
