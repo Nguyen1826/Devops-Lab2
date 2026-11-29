@@ -31,10 +31,27 @@ for app in db redis vote result worker; do
 done
 
 voter="ci-${tag}"
-kubectl -n "$namespace" exec -i deployment/vote -- python - "$voter" < microservices/ci/smoke.py
+vote_pod=$(kubectl -n "$namespace" get pods -l "app=vote,nt548-build=$tag" -o json | python3 microservices/ci/select-pod.py)
+db_pod=$(kubectl -n "$namespace" get pods -l app=db -o json | python3 microservices/ci/select-pod.py)
+# EndpointSlice/kube-proxy updates may briefly lag behind rollout completion.
+# A stable voter ID makes retrying the submission idempotent for the worker.
+submitted=false
+for attempt in $(seq 1 10); do
+  if kubectl -n "$namespace" exec -i "$vote_pod" -- python - "$voter" \
+      < microservices/ci/smoke.py > microservices/reports/http-smoke.txt 2>&1; then
+    cat microservices/reports/http-smoke.txt
+    submitted=true
+    break
+  fi
+  sleep 2
+done
+if [[ "$submitted" != true ]]; then
+  cat microservices/reports/http-smoke.txt >&2
+  exit 1
+fi
 processed=false
 for attempt in $(seq 1 60); do
-  actual=$(kubectl -n "$namespace" exec deployment/db -- \
+  actual=$(kubectl -n "$namespace" exec "$db_pod" -- \
     psql -U postgres -d postgres -tAc "SELECT vote FROM votes WHERE id = '$voter'" 2>/dev/null || true)
   if [[ "$actual" == a ]]; then
     processed=true
@@ -46,7 +63,7 @@ if [[ "$processed" != true ]]; then
   echo 'FAIL: submitted vote did not reach PostgreSQL through Redis and worker.' >&2
   exit 1
 fi
-kubectl -n "$namespace" exec -i deployment/vote -- python - --scores < microservices/ci/smoke.py
+kubectl -n "$namespace" exec -i "$vote_pod" -- python - --scores < microservices/ci/smoke.py
 kubectl -n "$namespace" get deployment,pods,svc -o wide | tee microservices/reports/kubernetes.txt
 echo 'PASS: vote -> Redis -> worker -> PostgreSQL -> result Socket.IO scores.' | tee microservices/reports/smoke.txt
 echo 'Open vote http://localhost:8083 and result http://localhost:8084'

@@ -126,6 +126,10 @@ docker compose exec -e KUBECONFIG=/var/jenkins_home/.kube/nt548 jenkins \
 - ImagePullBackOff: xem stage kind load, image tag và events.
 - Pod Pending: kiểm tra RAM/CPU và PVC; script deploy in events khi lỗi.
 - Integration test lỗi: xem logs vote/worker/db; không bỏ test để deploy xanh.
+- Sau rolling update, test chọn pod vote theo label `nt548-build` của đúng build
+  và loại pod có deletionTimestamp. Service vote/result cũng trỏ tới build mới.
+  HTTP smoke test retry tối đa 10 lần để chờ network cập nhật; lỗi kéo dài vẫn
+  làm pipeline thất bại. Không dùng `exec deployment/vote` để tránh chọn pod cũ.
 - Gate lỗi: xem SonarQube, không tắt Gate. Unit tests hiện chưa xuất coverage.
 
 Worker vẫn giữ .NET 7 từ upstream, các dependency cũ có thể có cảnh báo bảo mật.

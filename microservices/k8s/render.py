@@ -28,6 +28,9 @@ for name, image, port in [
             probe = {'httpGet': {'path': '/', 'port': port}, 'periodSeconds': 5}
         container['readinessProbe'] = probe
     pod = {'containers': [container]}
+    labels = {'app': name}
+    if name in ('vote', 'result', 'worker'):
+        labels['nt548-build'] = tag
     if name in ('db', 'result', 'worker'):
         container['env'] = [{'name': 'POSTGRES_PASSWORD', 'valueFrom': {
             'secretKeyRef': {'name': 'voting-db', 'key': 'POSTGRES_PASSWORD'}}}]
@@ -43,7 +46,7 @@ for name, image, port in [
         'metadata': {'name': name, 'namespace': namespace},
         'spec': {'replicas': 1, 'revisionHistoryLimit': 2,
                  'selector': {'matchLabels': {'app': name}},
-                 'template': {'metadata': {'labels': {'app': name},
+                 'template': {'metadata': {'labels': labels,
                               'annotations': {'nt548/database-secret-version': secret_version}}, 'spec': pod}},
     })
     if port:
@@ -53,7 +56,7 @@ for name, image, port in [
         items.append({
             'apiVersion': 'v1', 'kind': 'Service',
             'metadata': {'name': name, 'namespace': namespace},
-            'spec': {'selector': {'app': name}, 'ports': [service_port],
+            'spec': {'selector': labels, 'ports': [service_port],
                      'type': 'NodePort' if name in ('vote', 'result') else 'ClusterIP'},
         })
 print(json.dumps({'apiVersion': 'v1', 'kind': 'List', 'items': items}, indent=2))
