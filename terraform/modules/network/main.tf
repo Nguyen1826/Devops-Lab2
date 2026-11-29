@@ -1,4 +1,6 @@
 resource "aws_vpc" "this" {
+  #checkov:skip=CKV2_AWS_11:Flow logging is outside this temporary Lab 2 deployment scope; traffic telemetry is not enabled.
+  #checkov:skip=CKV2_AWS_12:Default SG ingress and egress are explicitly emptied by module.security.aws_default_security_group.this via vpc_id.
   cidr_block           = var.vpc_cidr
   enable_dns_support   = true
   enable_dns_hostnames = true

@@ -77,3 +77,23 @@ terraform -chdir=terraform destroy
 Use valid Learner Lab credentials locally for these commands. Destroy lab resources
 when finished; keep the state bucket until cleanup is confirmed. If the account or
 repository changes, migrate the state before deploying existing infrastructure.
+
+### Checkov exceptions for the lab
+
+Resource-local `checkov:skip` comments document these exceptions; the workflow
+still uses `soft_fail: false` and blocks deployment for other failed checks:
+
+- `CKV_AWS_88`: the public EC2 is the lab SSH bastion and requires a public IP.
+  SSH ingress is restricted by `allowed_ssh_cidr`.
+- `CKV_AWS_24` on private SSH: the only source is the public security group,
+  specified by `referenced_security_group_id`, with no public CIDR rule.
+- `CKV2_AWS_5`: both security groups are attached to the corresponding instances
+  through security module outputs passed to the compute module.
+- `CKV2_AWS_12`: the security module manages the same VPC default security group
+  with empty ingress and egress lists.
+- `CKV2_AWS_11`: VPC Flow Logs are deliberately omitted from this temporary lab.
+  Traffic logging remains a security limitation and should be enabled for a
+  production deployment. This suppression does not enable logging.
+
+Skipped checks are documented exceptions, not passed security checks. Include
+these limitations when reporting Checkov results for the assignment.

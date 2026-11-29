@@ -29,6 +29,7 @@ data "aws_ami" "amazon_linux" {
 }
 
 resource "aws_instance" "public" {
+  #checkov:skip=CKV_AWS_88:Lab requires a public SSH bastion; ingress is restricted to allowed_ssh_cidr.
   ami           = data.aws_ami.amazon_linux.id
   instance_type = var.instance_type
   key_name      = var.key_name
