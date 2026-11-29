@@ -1,5 +1,10 @@
 # CloudFormation implementation
 
+For standalone Learner Lab deployment using the existing LabRole, follow
+[TRIEN_KHAI_LEARNER_LAB.md](TRIEN_KHAI_LEARNER_LAB.md) first.
+
+For Lab 2 CodeCommit/CodeBuild/CodePipeline setup, see [PIPELINE_HUONG_DAN.md](PIPELINE_HUONG_DAN.md).
+
 `template.yaml` implements the same network, routing, security, and compute task
 as the Terraform modules. All commands below run from the repository root in
 PowerShell. AWS credentials must be configured for profile `learner-lab`.

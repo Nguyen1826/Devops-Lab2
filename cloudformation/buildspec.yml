@@ -1,0 +1,23 @@
+version: 0.2
+env:
+  shell: bash
+phases:
+  install:
+    runtime-versions:
+      python: '3.12'
+    commands:
+      - python -m pip install -r cloudformation/requirements-ci.txt
+  pre_build:
+    commands:
+      - cfn-lint cloudformation/template.yaml cloudformation/pipeline.yaml
+      - python cloudformation/prepare_ci.py
+  build:
+    commands:
+      # Taskcat creates a real temporary stack and deletes it before deployment.
+      - taskcat test run
+artifacts:
+  files:
+    - cloudformation/template.yaml
+    - cloudformation/parameters.json
+    - taskcat_outputs/**/*
+  discard-paths: no

@@ -6,3 +6,7 @@
 **/crash.log
 **/*.pem
 .venv*/
+tmp/
+.taskcat.yml
+taskcat_outputs/
+cloudformation/parameters.json

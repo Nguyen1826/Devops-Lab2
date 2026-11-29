@@ -1,0 +1,124 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Lab 2 - CodeCommit, CodeBuild checks and CloudFormation deployment using existing roles.
+Parameters:
+  RepositoryName:
+    Type: String
+    Default: nt548-lab
+  BranchName:
+    Type: String
+    Default: main
+  PipelineRoleArn:
+    Type: String
+    Description: Existing role trusting codepipeline.amazonaws.com.
+  BuildRoleArn:
+    Type: String
+    Description: Existing role trusting codebuild.amazonaws.com; must deploy and delete Taskcat stacks.
+  CloudFormationRoleArn:
+    Type: String
+    Description: Existing role trusting cloudformation.amazonaws.com for the final infrastructure stack.
+  LambdaRoleArn:
+    Type: String
+    Description: Existing Lambda role for restricting the VPC default security group.
+  AllowedSshCidr:
+    Type: String
+    AllowedPattern: '(\d{1,3}\.){3}\d{1,3}/32'
+    Description: Your current public IPv4 address with /32.
+  KeyName:
+    Type: String
+    Default: nt548-lab01-key
+Resources:
+  Artifacts:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      VersioningConfiguration:
+        Status: Enabled
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: true
+        RestrictPublicBuckets: true
+  ArtifactPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Artifacts
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Deny
+            Principal: '*'
+            Action: s3:*
+            Resource: [!GetAtt Artifacts.Arn, !Sub '${Artifacts.Arn}/*']
+            Condition:
+              Bool:
+                aws:SecureTransport: 'false'
+  Build:
+    Type: AWS::CodeBuild::Project
+    Properties:
+      ServiceRole: !Ref BuildRoleArn
+      TimeoutInMinutes: 90
+      Artifacts:
+        Type: CODEPIPELINE
+      Source:
+        Type: CODEPIPELINE
+        BuildSpec: cloudformation/buildspec.yml
+      Environment:
+        Type: LINUX_CONTAINER
+        ComputeType: BUILD_GENERAL1_SMALL
+        Image: aws/codebuild/standard:7.0
+        EnvironmentVariables:
+          - {Name: ARTIFACT_BUCKET, Value: !Ref Artifacts}
+          - {Name: LAMBDA_ROLE_ARN, Value: !Ref LambdaRoleArn}
+          - {Name: ALLOWED_SSH_CIDR, Value: !Ref AllowedSshCidr}
+          - {Name: KEY_NAME, Value: !Ref KeyName}
+  Pipeline:
+    Type: AWS::CodePipeline::Pipeline
+    DependsOn: ArtifactPolicy
+    Properties:
+      RoleArn: !Ref PipelineRoleArn
+      PipelineType: V1
+      ArtifactStore:
+        Type: S3
+        Location: !Ref Artifacts
+      Stages:
+        - Name: Source
+          Actions:
+            - Name: CodeCommit
+              ActionTypeId: {Category: Source, Owner: AWS, Provider: CodeCommit, Version: '1'}
+              Configuration:
+                RepositoryName: !Ref RepositoryName
+                BranchName: !Ref BranchName
+                PollForSourceChanges: 'true'
+              OutputArtifacts: [{Name: SourceOutput}]
+        - Name: Test
+          Actions:
+            - Name: LintAndTaskcat
+              ActionTypeId: {Category: Build, Owner: AWS, Provider: CodeBuild, Version: '1'}
+              Configuration:
+                ProjectName: !Ref Build
+              InputArtifacts: [{Name: SourceOutput}]
+              OutputArtifacts: [{Name: BuildOutput}]
+        - Name: Deploy
+          Actions:
+            - Name: CloudFormation
+              ActionTypeId: {Category: Deploy, Owner: AWS, Provider: CloudFormation, Version: '1'}
+              Configuration:
+                ActionMode: CREATE_UPDATE
+                StackName: nt548-lab2-cfn
+                TemplatePath: 'BuildOutput::cloudformation/template.yaml'
+                TemplateConfiguration: 'BuildOutput::cloudformation/parameters.json'
+                Capabilities: CAPABILITY_IAM
+                RoleArn: !Ref CloudFormationRoleArn
+              InputArtifacts: [{Name: BuildOutput}]
+Outputs:
+  PipelineName:
+    Value: !Ref Pipeline
+  BuildProject:
+    Value: !Ref Build
+  ArtifactBucket:
+    Value: !Ref Artifacts

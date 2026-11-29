@@ -1,0 +1,53 @@
+// First pipeline: source checkout, Python/JavaScript analysis and Quality Gate.
+// Docker build/test/deploy and the .NET worker analysis are not included yet.
+pipeline {
+    agent any
+    options {
+        skipDefaultCheckout(true)
+        disableConcurrentBuilds()
+        timeout(time: 30, unit: 'MINUTES')
+        buildDiscarder(logRotator(numToKeepStr: '10'))
+    }
+    triggers {
+        pollSCM('H/5 * * * *')
+    }
+    stages {
+        stage('Checkout') {
+            steps {
+                deleteDir()
+                checkout scm
+            }
+        }
+        stage('SonarQube Analysis') {
+            steps {
+                script {
+                    def scannerHome = tool 'sonar-scanner'
+                    withEnv(["SCANNER_HOME=${scannerHome}"]) {
+                        withSonarQubeEnv(installationName: 'sonarqube', credentialsId: 'sonarqube-token') {
+                            dir('microservices/example-voting-app') {
+                                sh '''
+                                    set +x
+                                    set -eu
+                                    export SONAR_TOKEN="$SONAR_AUTH_TOKEN"
+                                    "$SCANNER_HOME/bin/sonar-scanner"
+                                '''
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 10, unit: 'MINUTES') {
+                    script {
+                        def gate = waitForQualityGate abortPipeline: true
+                        if (gate.status != 'OK') {
+                            error "Quality Gate failed: ${gate.status}"
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
