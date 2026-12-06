@@ -34,7 +34,7 @@ module "security" {
 
   project_name     = "nt548-lab01"
   vpc_id           = module.network.vpc_id
-  allowed_ssh_cidr = "125.235.233.10/32"
+  allowed_ssh_cidr = "14.186.65.61/32"
 }
 
 module "compute" {
