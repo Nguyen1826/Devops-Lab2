@@ -28,7 +28,9 @@ services:
     image: nt548/result:local
     environment:
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in an ignored .env file}"
-    build: ./result
+    build:
+      context: ./result
+      target: dev
     # use nodemon rather than node for local dev
     entrypoint: nodemon --inspect=0.0.0.0 server.js
     depends_on:

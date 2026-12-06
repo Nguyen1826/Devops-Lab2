@@ -95,7 +95,7 @@ Database dùng mật khẩu runtime từ Secret `voting-db` và không expose ra
 
 ## 5. Xác nhận kết quả
 
-Pipeline phải kết thúc `SUCCESS`, cả bảy stages đạt. Mở build → Artifacts để
+Pipeline phải kết thúc `SUCCESS`, cả tám stages đạt. Mở build → Artifacts để
 xem test logs, manifest, danh sách resources và `smoke.txt`.
 Integration test gửi một phiếu giả lập với voter ID theo tag build, rồi poll SQL
 để xác nhận worker đã ghi phiếu. Nó cũng kiểm tra vote/result HTTP và nhận
@@ -132,9 +132,9 @@ docker compose exec -e KUBECONFIG=/var/jenkins_home/.kube/nt548 jenkins \
   làm pipeline thất bại. Không dùng `exec deployment/vote` để tránh chọn pod cũ.
 - Gate lỗi: xem SonarQube, không tắt Gate. Unit tests hiện chưa xuất coverage.
 
-Worker vẫn giữ .NET 7 từ upstream, các dependency cũ có thể có cảnh báo bảo mật.
-Node runtime result đã đổi từ 18 lên 22. Đây chưa phải cấu hình production đã
-được harden; Trivy/Snyk và nâng dependency có thể làm ở phần bảo mật tùy chọn.
+Worker đã chuyển sang .NET 10 và dependencies mới để xử lý findings Trivy.
+Node runtime result dùng 22. Phần Trivy và giới hạn security gate được ghi trong
+[SECURITY.md](SECURITY.md); đây vẫn là cấu hình lab local.
 
 ## Dọn dẹp
 

@@ -2,6 +2,8 @@
 
 Hướng dẫn dựng Jenkins và SonarQube: [ci/README.md](ci/README.md).
 
+Quét bảo mật image bằng Trivy và đọc báo cáo: [ci/SECURITY.md](ci/SECURITY.md).
+
 Source ứng dụng được lấy từ [dockersamples/example-voting-app](https://github.com/dockersamples/example-voting-app).
 
 - Upstream commit: `63e9150ca17af4ed05880d4245e486481f73fcb4`.

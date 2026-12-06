@@ -79,6 +79,11 @@ pipeline {
                 '''
             }
         }
+        stage('Trivy Security Scan') {
+            steps {
+                sh 'bash microservices/ci/security.sh "$IMAGE_TAG"'
+            }
+        }
         stage('Deploy and Integration Test') {
             steps {
                 sh 'bash microservices/ci/deploy.sh "$IMAGE_TAG"'

@@ -2,7 +2,7 @@
 
 Pipeline file: `microservices/Jenkinsfile`.
 Pipeline: Checkout → Preflight → Tests → SonarQube Analysis → Quality Gate →
-Build Docker Images → Deploy and Integration Test. Unit tests kiểm tra vote và
+Build Docker Images → Trivy Security Scan → Deploy and Integration Test. Unit tests kiểm tra vote và
 tính phần trăm result; integration test kiểm tra HTTP và phiếu đi qua
 vote → Redis → worker → PostgreSQL. Ba image có tag riêng theo build và commit,
 được nạp vào kind local nên chưa cần push registry.
@@ -47,7 +47,8 @@ Jenkins lấy source đã push trên GitHub, không thấy file chỉ có ở m�
    - Script Path: **microservices/Jenkinsfile**.
 3. Save → **Build Now** → mở build đầu tiên → **Console Output**.
 
-Kỳ vọng đầy đủ bảy stages như mô tả ở trên.
+Kỳ vọng đầy đủ tám stages như mô tả ở trên. Trivy security gate và cách đọc báo
+cáo được mô tả trong [SECURITY.md](SECURITY.md).
 Lần đầu Jenkins cần tải scanner và scanner có thể tải runtime/analyzers,
 nên cần kết nối Internet và có thể mất vài phút.
 Sau lần chạy đầu, `pollSCM` kiểm tra thay đổi trên nhánh GitHub khoảng mỗi 5 phút.

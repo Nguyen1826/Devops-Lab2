@@ -2,7 +2,7 @@
 FROM python:3.11-slim AS base
 
 # Add curl for healthcheck
-RUN apt-get update && \
+RUN apt-get update && apt-get upgrade -y && \
     apt-get install -y --no-install-recommends curl && \
     rm -rf /var/lib/apt/lists/*
 
@@ -11,7 +11,8 @@ WORKDIR /usr/local/app
 
 # Install our requirements.txt
 COPY requirements.txt ./requirements.txt
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir --upgrade pip setuptools wheel && \
+    pip install --no-cache-dir -r requirements.txt
 
 # dev defines a stage for development, where it'll watch for filesystem changes
 FROM base AS dev
@@ -26,6 +27,10 @@ RUN python -m unittest discover -s tests -v
 
 # final defines the stage that will bundle the application for production
 FROM base AS final
+
+# Package installers/build tooling are not required to serve the application.
+RUN pip uninstall -y setuptools wheel pip && \
+    rm -rf /usr/local/lib/python3.11/ensurepip
 
 # Copy our code from the current folder to the working directory inside the container
 COPY . .

@@ -14,3 +14,4 @@ microservices/reports/
 **/.env
 **/.env.*
 !**/.env.example
+**/__pycache__/

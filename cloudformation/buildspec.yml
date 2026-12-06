@@ -9,7 +9,7 @@ phases:
       - python -m pip install -r cloudformation/requirements-ci.txt
   pre_build:
     commands:
-      - cfn-lint cloudformation/template.yaml cloudformation/pipeline.yaml
+      - cfn-lint cloudformation/template.yaml cloudformation/pipeline.yaml cloudformation/bootstrap-roles.yaml
       - python cloudformation/prepare_ci.py
   build:
     commands:
