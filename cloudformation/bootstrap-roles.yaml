@@ -114,10 +114,10 @@ Resources:
             Version: '2012-10-17'
             Statement:
               - Effect: Allow
-                Action: [cloudformation:CreateStack, cloudformation:DeleteStack, cloudformation:UpdateStack, cloudformation:DescribeStacks, cloudformation:DescribeStackEvents, cloudformation:DescribeStackResources, cloudformation:GetTemplate, cloudformation:ListStackResources, cloudformation:UpdateTerminationProtection]
+                Action: [cloudformation:CreateStack, cloudformation:DeleteStack, cloudformation:UpdateStack, cloudformation:DescribeStackEvents, cloudformation:DescribeStackResources, cloudformation:GetTemplate, cloudformation:ListStackResources, cloudformation:UpdateTerminationProtection]
                 Resource: !Sub 'arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/*/*'
               - Effect: Allow
-                Action: [cloudformation:ValidateTemplate, cloudformation:GetTemplateSummary, cloudformation:ListStacks]
+                Action: [cloudformation:ValidateTemplate, cloudformation:GetTemplateSummary, cloudformation:ListStacks, cloudformation:DescribeStacks]
                 Resource: '*'
               - Effect: Allow
                 Action: [s3:ListBucket, s3:GetBucketLocation, s3:GetBucketAcl, s3:GetObject, s3:GetObjectVersion, s3:PutObject, s3:PutObjectAcl, s3:DeleteObject]
