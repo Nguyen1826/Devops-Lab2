@@ -63,7 +63,6 @@ jobs:
           aws s3api put-bucket-encryption --bucket "$bucket" --server-side-encryption-configuration '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"}}]}'
           echo "TF_STATE_BUCKET=$bucket" >> "$GITHUB_ENV"
           aws ec2 describe-key-pairs --key-names nt548-lab01-key --region us-east-1
-          aws iam get-instance-profile --instance-profile-name LabInstanceProfile
 
       - name: Terraform init with shared state
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
