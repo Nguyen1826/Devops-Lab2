@@ -173,7 +173,7 @@ Resources:
   Ec2Profile:
     Type: AWS::IAM::InstanceProfile
     Properties:
-      InstanceProfileName: LabInstanceProfile
+      InstanceProfileName: LabInstanceProfile2
       Roles: [!Ref Ec2Role]
 Outputs:
   PipelineRoleArn:
