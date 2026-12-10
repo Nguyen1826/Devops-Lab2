@@ -11,7 +11,7 @@ CloudFormation tạo bộ tài nguyên riêng, không tiếp quản tài nguyên
 ## Cách 1: AWS Console
 
 1. Start Learner Lab, chờ sẵn sàng rồi mở AWS Console.
-2. Chọn region **N. Virginia (us-east-1)**.
+2. Chọn region triển khai đã chọn.
 3. Kiểm tra key pair `nt548-lab01-key` vẫn có trong EC2 → Key Pairs.
 4. Vào **CloudFormation → Create stack → With new resources (standard)**.
 5. Chọn **Choose an existing template → Upload a template file**, tải lên file
@@ -21,7 +21,7 @@ CloudFormation tạo bộ tài nguyên riêng, không tiếp quản tài nguyên
 | Parameter | Giá trị |
 |---|---|
 | ProjectName | `nt548-lab2-cfn` |
-| AvailabilityZone | `us-east-1a` |
+| AvailabilityZone | Mặc định là zone `a` của region triển khai |
 | VpcCidr | `10.0.0.0/16` |
 | PublicSubnetCidr | `10.0.1.0/24` |
 | PrivateSubnetCidr | `10.0.2.0/24` |
@@ -55,7 +55,8 @@ conda activate cfn-lab
 python -m pip install cfn-lint==1.61.0
 
 export AWS_PROFILE=learner-lab
-aws sts get-caller-identity --region us-east-1
+export AWS_DEFAULT_REGION=YOUR_AWS_REGION
+aws sts get-caller-identity --region "$AWS_DEFAULT_REGION"
 
 # Thay bằng IP public của bạn, không giữ chữ YOUR_PUBLIC_IP.
 bash cloudformation/deploy-learner-lab.sh YOUR_PUBLIC_IP/32
@@ -93,8 +94,8 @@ CloudFormation tạo thêm NAT/EC2/IP, tiêu tốn budget Lab. Sau khi lấy min
 chọn stack **nt548-lab2-cfn → Delete** và chờ DELETE_COMPLETE. Hoặc dùng CLI:
 
 ```bash
-aws cloudformation delete-stack --stack-name nt548-lab2-cfn --region us-east-1
-aws cloudformation wait stack-delete-complete --stack-name nt548-lab2-cfn --region us-east-1
+aws cloudformation delete-stack --stack-name nt548-lab2-cfn --region "$AWS_DEFAULT_REGION"
+aws cloudformation wait stack-delete-complete --stack-name nt548-lab2-cfn --region "$AWS_DEFAULT_REGION"
 ```
 
 Lambda CloudWatch log group có thể còn lại và cần dọn riêng. Tài nguyên Terraform

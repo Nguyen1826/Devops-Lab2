@@ -56,13 +56,17 @@ jobs:
           account=$(aws sts get-caller-identity --query Account --output text)
           bucket="nt548-tfstate-${account}-${{ github.repository_id }}"
           if ! aws s3api head-bucket --bucket "$bucket" 2>/dev/null; then
-            aws s3api create-bucket --bucket "$bucket" --region "${{ secrets.AWS_DEFAULT_REGION }}" --create-bucket-configuration "LocationConstraint=${{ secrets.AWS_DEFAULT_REGION }}"
+            location_args=()
+            if [[ "$AWS_DEFAULT_REGION" != us-east-1 ]]; then
+              location_args+=(--create-bucket-configuration "LocationConstraint=$AWS_DEFAULT_REGION")
+            fi
+            aws s3api create-bucket --bucket "$bucket" --region "$AWS_DEFAULT_REGION" "${location_args[@]}"
           fi
           aws s3api put-public-access-block --bucket "$bucket" --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
           aws s3api put-bucket-versioning --bucket "$bucket" --versioning-configuration Status=Enabled
           aws s3api put-bucket-encryption --bucket "$bucket" --server-side-encryption-configuration '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"}}]}'
           echo "TF_STATE_BUCKET=$bucket" >> "$GITHUB_ENV"
-          aws ec2 describe-key-pairs --key-names nt548-lab01-key --region "${{ secrets.AWS_DEFAULT_REGION }}"
+          aws ec2 describe-key-pairs --key-names nt548-lab01-key --region "$AWS_DEFAULT_REGION"
 
       - name: Terraform init with shared state
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

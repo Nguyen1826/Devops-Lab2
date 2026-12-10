@@ -20,12 +20,11 @@ def main():
         'AllowedSshCidr': cidr,
         'KeyName': os.environ.get('KEY_NAME', 'nt548-lab01-key'),
         'ExistingLambdaRoleArn': role,
-        'AvailabilityZone': 'us-east-1a',
     }
     config = {
         'project': {
             'name': 'nt548-lab2-test',
-            'regions': ['us-east-1'],
+            'regions': [os.environ['AWS_DEFAULT_REGION']],
             's3_bucket': os.environ['ARTIFACT_BUCKET'],
             's3_regional_buckets': False,
             's3_object_acl': 'bucket-owner-full-control',

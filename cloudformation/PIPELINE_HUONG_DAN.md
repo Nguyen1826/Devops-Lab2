@@ -1,7 +1,7 @@
 # Nội dung 2: CodeCommit → CodeBuild → CloudFormation
 
-Source repo: `https://git-codecommit.us-east-1.amazonaws.com/v1/repos/nt548-lab`.
-Thực hiện tại `us-east-1`. Các lệnh dưới đây dành cho Linux/WSL, tại thư mục gốc repo.
+Source repo: `https://git-codecommit.${AWS_DEFAULT_REGION}.amazonaws.com/v1/repos/nt548-lab`.
+Thực hiện tại `AWS_DEFAULT_REGION`. Các lệnh dưới đây dành cho Linux/WSL, tại thư mục gốc repo.
 
 ## 1. Điều kiện về quyền của Learner Lab
 
@@ -41,9 +41,10 @@ Cài AWS CLI và cấu hình profile `learner-lab` bằng bộ credentials hiệ
 AWS Details của Learner Lab, bao gồm session token. Không commit credentials.
 
 ```bash
-aws sts get-caller-identity --profile learner-lab --region us-east-1
+export AWS_DEFAULT_REGION=YOUR_AWS_REGION
+aws sts get-caller-identity --profile learner-lab --region "$AWS_DEFAULT_REGION"
 git remote -v
-git remote add codecommit https://git-codecommit.us-east-1.amazonaws.com/v1/repos/nt548-lab
+git remote add codecommit https://git-codecommit.${AWS_DEFAULT_REGION}.amazonaws.com/v1/repos/nt548-lab
 ```
 
 Chỉ `git remote add` nếu remote `codecommit` chưa tồn tại. Commit các file cấu
@@ -60,7 +61,7 @@ cần push sang remote `codecommit` để pipeline nội dung 2 nhận thay đ�
 
 ## 4. Tạo pipeline
 
-Key pair `nt548-lab01-key` phải tồn tại ở `us-east-1`. Xác nhận đủ quota cho
+Key pair `nt548-lab01-key` phải tồn tại ở `AWS_DEFAULT_REGION`. Xác nhận đủ quota cho
 Terraform hiện có, stack Taskcat tạm thời và stack CloudFormation chính. Taskcat
 và CloudFormation tạo thêm VPC, NAT Gateway và EC2, tiêu tốn budget Lab.
 
@@ -77,7 +78,7 @@ aws cloudformation deploy \
     BuildRoleArn=arn:aws:iam::ACCOUNT:role/BUILD_ROLE \
     CloudFormationRoleArn=arn:aws:iam::ACCOUNT:role/CFN_ROLE \
     LambdaRoleArn=arn:aws:iam::ACCOUNT:role/LAMBDA_ROLE \
-  --profile learner-lab --region us-east-1
+  --profile learner-lab --region "$AWS_DEFAULT_REGION"
 ```
 
 Lệnh này tạo pipeline, bucket artifacts và CodeBuild project. Sau khi được tạo,
@@ -89,7 +90,7 @@ Pipeline polling nhánh `main` của CodeCommit để tự nhận các commit ti
 1. **Source**: lấy code từ `nt548-lab`, nhánh `main`.
 2. **Test**: CodeBuild cài tools theo `requirements-ci.txt`, chạy cfn-lint,
    sinh `.taskcat.yml` và `cloudformation/parameters.json` từ environment.
-   Taskcat tạo stack thử nghiệm tại `us-east-1` với prefix `nt548-lab2-test`,
+   Taskcat tạo stack thử nghiệm tại `AWS_DEFAULT_REGION` với prefix `nt548-lab2-test`,
    kiểm tra triển khai, rồi dọn stack. Nếu test lỗi, pipeline không deploy.
 3. **Deploy**: CloudFormation action dùng template và parameters trong BuildOutput
    để tạo/cập nhật stack `nt548-lab2-cfn`, prefix tài nguyên `nt548-lab2-cfn`.

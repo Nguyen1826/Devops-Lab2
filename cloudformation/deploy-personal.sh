@@ -3,7 +3,7 @@
 set -euo pipefail
 cidr=${1:?Usage: bash cloudformation/deploy-personal.sh YOUR_PUBLIC_IP/32}
 python -c 'import ipaddress,sys; assert ipaddress.IPv4Network(sys.argv[1], strict=True).prefixlen == 32' "$cidr"
-region=us-east-1
+region=${AWS_DEFAULT_REGION:?Set AWS_DEFAULT_REGION to the deployment region}
 aws sts get-caller-identity --region "$region"
 aws codecommit get-repository --repository-name nt548-lab --region "$region" >/dev/null
 aws codecommit get-branch --repository-name nt548-lab --branch-name main --region "$region" >/dev/null

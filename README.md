@@ -35,7 +35,7 @@ Toàn bộ mã nguồn cho 3 nội dung đã được đồng bộ lên `origin/
 ## 3. Chuẩn bị tài khoản AWS cá nhân mới
 
 Tài khoản này độc lập với AWS Academy: repo CodeCommit, key pair, roles, state
-và tài nguyên cũ không tự xuất hiện trong tài khoản mới. Dùng region **us-east-1**.
+và tài nguyên cũ không tự xuất hiện trong tài khoản mới. Dùng region triển khai đã chọn.
 
 ### 3.1. Lấy Access key và Secret access key
 
@@ -63,13 +63,13 @@ Cần AWS CLI v2 (`aws --version`). Nhập key vào prompt, không dán vào sou
 aws configure --profile lab2
 # AWS Access Key ID: nhập key ID của IAM user
 # AWS Secret Access Key: nhập secret key
-# Default region name: us-east-1
+# Default region name: your deployment region
 # Default output format: json
 
 # Loại credentials Academy còn nằm trong shell hiện tại.
 unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_SECURITY_TOKEN
 export AWS_PROFILE=lab2
-export AWS_DEFAULT_REGION=us-east-1
+export AWS_DEFAULT_REGION=YOUR_AWS_REGION
 aws sts get-caller-identity
 ```
 
@@ -93,7 +93,7 @@ vẫn dùng hai secrets trên. Không cần gửi credentials lên chat.
 
 ### 3.4. Key pair EC2 và credit
 
-Trong **EC2 → Key Pairs**, tại us-east-1, tạo RSA key pair **nt548-lab01-key** và
+Trong **EC2 → Key Pairs**, tại region trong `AWS_DEFAULT_REGION`, tạo RSA key pair **nt548-lab01-key** và
 lưu file `.pem` local. Đây là SSH key, khác với AWS_SECRET_ACCESS_KEY.
 Sửa `allowed_ssh_cidr` trong `terraform/main.tf` thành IP public hiện tại + `/32`.
 
@@ -135,7 +135,7 @@ aws cloudformation deploy \
   --template-file cloudformation/bootstrap-roles.yaml \
   --stack-name nt548-lab2-roles \
   --capabilities CAPABILITY_NAMED_IAM \
-  --region us-east-1
+  --region "$AWS_DEFAULT_REGION"
 ```
 
 Template tạo các service roles cho nội dung 2 và EC2 instance profile dùng cho
@@ -186,14 +186,14 @@ Khả năng dùng dịch vụ/quyền IAM của tài khoản và plan vẫn ph�
 Nếu chưa có repo:
 
 ```bash
-aws codecommit create-repository --repository-name nt548-lab --region us-east-1
+aws codecommit create-repository --repository-name nt548-lab --region "$AWS_DEFAULT_REGION"
 ```
 
 Đưa nhánh main đã commit vào CodeCommit. Nếu đã có remote `codecommit`, kiểm tra
 URL bằng `git remote -v`, không add lại trùng tên:
 
 ```bash
-git remote add codecommit https://git-codecommit.us-east-1.amazonaws.com/v1/repos/nt548-lab
+git remote add codecommit "https://git-codecommit.${AWS_DEFAULT_REGION}.amazonaws.com/v1/repos/nt548-lab"
 
 git -c credential.helper= \
   -c 'credential.helper=!aws --profile lab2 codecommit credential-helper $@' \

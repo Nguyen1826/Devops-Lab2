@@ -11,8 +11,8 @@ PowerShell. AWS credentials must be configured for profile `learner-lab`.
 
 ## Parameters and prerequisites
 
-Defaults match `terraform/main.tf`: region `us-east-1` (selected by CLI), zone
-`us-east-1a`, project `nt548-lab01`, VPC `10.0.0.0/16`, subnets `10.0.1.0/24` and
+Defaults match `terraform/main.tf`: region from `AWS_DEFAULT_REGION`, zone
+`a` in that region, project `nt548-lab01`, VPC `10.0.0.0/16`, subnets `10.0.1.0/24` and
 `10.0.2.0/24`, `t3.micro`, key pair `nt548-lab01-key`, SSH CIDR `125.235.233.10/32`.
 The key pair must already exist in the selected region; use your own current SSH
 CIDR and keep its private key locally. Instance types must support x86_64.
@@ -39,9 +39,10 @@ role permissions; an existing role's name alone does not guarantee them.
 ## Validate and deploy
 
 ```powershell
-aws cloudformation validate-template --template-body file://cloudformation/template.yaml --profile learner-lab --region us-east-1
+$env:AWS_DEFAULT_REGION = "YOUR_AWS_REGION"
+aws cloudformation validate-template --template-body file://cloudformation/template.yaml --profile learner-lab --region "$env:AWS_DEFAULT_REGION"
 
-aws cloudformation deploy --template-file cloudformation/template.yaml --stack-name nt548-lab01-cfn --capabilities CAPABILITY_IAM --parameter-overrides AllowedSshCidr=125.235.233.10/32 KeyName=nt548-lab01-key --profile learner-lab --region us-east-1
+aws cloudformation deploy --template-file cloudformation/template.yaml --stack-name nt548-lab01-cfn --capabilities CAPABILITY_IAM --parameter-overrides AllowedSshCidr=125.235.233.10/32 KeyName=nt548-lab01-key --profile learner-lab --region "$env:AWS_DEFAULT_REGION"
 ```
 
 Replace the SSH CIDR as needed. To reuse an existing Lambda role, append
@@ -56,7 +57,7 @@ resources already exist. Neither tool should manage the other tool's resources.
 ## Outputs and SSH
 
 ```powershell
-aws cloudformation describe-stacks --stack-name nt548-lab01-cfn --query 'Stacks[0].Outputs' --output table --profile learner-lab --region us-east-1
+aws cloudformation describe-stacks --stack-name nt548-lab01-cfn --query 'Stacks[0].Outputs' --output table --profile learner-lab --region "$env:AWS_DEFAULT_REGION"
 ```
 
 Outputs correspond to Terraform's outputs: `VpcId`, `PublicSubnetId`,
@@ -74,8 +75,8 @@ instance installs a web server; this matches the Terraform lab.
 ## Cleanup
 
 ```powershell
-aws cloudformation delete-stack --stack-name nt548-lab01-cfn --profile learner-lab --region us-east-1
-aws cloudformation wait stack-delete-complete --stack-name nt548-lab01-cfn --profile learner-lab --region us-east-1
+aws cloudformation delete-stack --stack-name nt548-lab01-cfn --profile learner-lab --region "$env:AWS_DEFAULT_REGION"
+aws cloudformation wait stack-delete-complete --stack-name nt548-lab01-cfn --profile learner-lab --region "$env:AWS_DEFAULT_REGION"
 ```
 
 This deletes only the CloudFormation deployment. For a Terraform deployment, use
