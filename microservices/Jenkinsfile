@@ -73,7 +73,10 @@ pipeline {
             steps {
                 sh '''
                     set -eu
-                    for service in vote result worker; do
+                    # Refresh the vote base stage so apt fetches current Debian fixes.
+                    docker buildx build --load --pull --no-cache-filter base \
+                        -t "nt548/vote:$IMAGE_TAG" microservices/example-voting-app/vote
+                    for service in result worker; do
                         docker build -t "nt548/$service:$IMAGE_TAG" "microservices/example-voting-app/$service"
                     done
                 '''
