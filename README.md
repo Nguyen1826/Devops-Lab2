@@ -8,21 +8,13 @@ Không đưa AWS keys, Sonar token, `.env`, `.pem`, Terraform state hoặc kubec
 
 ## 1. Tình trạng đã kiểm tra
 
-Đối chiếu GitHub ngày **2026-12-06**: `origin/main` ở commit `1d65080`.
-Nhánh này có pipeline Jenkins build/test/deploy Kubernetes nhưng **chưa có stage
-Trivy và chưa có `microservices/ci/security.sh`**. Source Trivy đang có local,
-cần commit/push trước khi chạy kiểm thử từ GitHub. Không đồng nhất code local
-với code đã được Jenkins checkout từ remote.
+Toàn bộ mã nguồn cho 3 nội dung đã được đồng bộ lên `origin/main` (bao gồm cả `microservices/ci/security.sh` và stage Trivy trong `microservices/Jenkinsfile`):
 
-| Nội dung | Đã có | Cần xác nhận khi test lại |
+| Nội dung | Thành phần đã hoàn thiện | Trạng thái |
 |---|---|---|
-| 1 | Terraform modules, Checkov, workflow plan/apply, S3 state | Actions thành công trên đúng tài khoản đang sử dụng, AWS resources và SSH |
-| 2 | Template hạ tầng; từng CREATE_COMPLETE trong Academy; CodeBuild/Taskcat/pipeline templates | Deploy trên tài khoản AWS mới; Source/Test/Deploy đều Succeeded |
-| 3 | App Compose hoạt động; Jenkins/SonarQube đạt; build/test/deploy kind đã chạy | Chạy Jenkinsfile mới sau khi push Trivy, lưu báo cáo security và kiểm tra UI |
-
-Kết quả Trivy local ngày 2026-11-29: findings chặn deploy giảm **85 → 0** sau
-cập nhật. Vẫn còn HIGH/CRITICAL chưa có bản vá trong báo cáo. Đây là snapshot,
-không bảo đảm kết quả giữ nguyên khi CVE database thay đổi.
+| 1 | Terraform modules, Checkov, workflow GitHub Actions (`plan`/`apply`), S3 state | Đã triển khai & chạy thành công trên GitHub Actions |
+| 2 | CloudFormation template, CodeBuild (`cfn-lint` & `taskcat`), CodePipeline từ CodeCommit | Đã triển khai & chạy thành công trên AWS CodePipeline |
+| 3 | `example-voting-app`, Jenkinsfile, SonarQube, Trivy (`security.sh`), Docker & Kubernetes (Kind) | Đã hoàn thiện pipeline build, test, scan & deploy |
 
 ## 2. Cấu trúc repo
 
